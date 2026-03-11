@@ -42,10 +42,9 @@
                             app.status }}</span>
                     </td>
                     <td>
-                        <a href="/update_application/{{ app.id }}/Shortlisted"
-                            class="btn btn-sm btn-success">Shortlist</a>
-                        <a href="/update_application/{{ app.id }}/Waiting" class="btn btn-sm btn-warning">Waiting</a>
-                        <a href="/update_application/{{ app.id }}/Rejected" class="btn btn-sm btn-danger">Reject</a>
+                        <form action="/update_application/{{ app.id }}/Shortlisted" method="POST" class="d-inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Shortlist</button></form>
+                        <form action="/update_application/{{ app.id }}/Waiting" method="POST" class="d-inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-warning">Waiting</button></form>
+                        <form action="/update_application/{{ app.id }}/Rejected" method="POST" class="d-inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-danger">Reject</button></form>
                     </td>
                 </tr>
                 {% else %}

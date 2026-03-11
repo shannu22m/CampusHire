@@ -2,11 +2,35 @@ import os
 from flask import Flask, render_template, request, redirect, session
 from database import db
 from models import *
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
+
+import secrets
+from flask import abort
+
+@app.before_request
+def csrf_protect():
+    if request.method == "POST":
+        token = session.get('_csrf_token', None)
+        if not token or token != request.form.get('_csrf_token'):
+            abort(403)
+
+def generate_csrf_token():
+    if '_csrf_token' not in session:
+        session['_csrf_token'] = secrets.token_hex(16)
+    return session['_csrf_token']
+
+app.jinja_env.globals['csrf_token'] = generate_csrf_token
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///placement.db"
 app.config["SECRET_KEY"] = "aklnsdnlnsdlvndslvnjdnvsldvnlnvlcjvncvckm"
 app.config["UPLOAD_FOLDER"] = "static/uploads"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "aklnsdnlnsdlvndslvnjdnvsldvnlnvlcjvncvckm")
+ALLOWED_EXTENSIONS = {'pdf'}
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 db.init_app(app)
@@ -20,20 +44,23 @@ def home():
         email = request.form.get("email")
         password = request.form.get("password")
 
-        if email == "admin@gmail.com" and password == "admin":
+        admin_email = os.environ.get("ADMIN_EMAIL", "admin@gmail.com")
+        admin_pass = os.environ.get("ADMIN_PASSWORD", "admin")
+
+        if email == admin_email and password == admin_pass:
             session["role"] = "admin"
             return redirect("/admin")
 
-        student = Student.query.filter_by(email=email, password=password).first()
-        if student:
+        student = Student.query.filter_by(email=email).first()
+        if student and (student.password == password or check_password_hash(student.password, password)):
             if getattr(student, "status", "Active") == "Blacklisted":
                 return render_template("login.html", error="Your account has been blacklisted by Admin.")
             session["user_id"] = student.id
             session["role"] = "student"
             return redirect("/student_dashboard")
 
-        company = Company.query.filter((Company.hr_contact == email) | (Company.website == email) | (Company.company_name == email)).filter_by(password=password).first()
-        if company:
+        company = Company.query.filter((Company.hr_contact == email) | (Company.website == email) | (Company.company_name == email)).first()
+        if company and (company.password == password or check_password_hash(company.password, password)):
             if company.approval_status == "Blacklisted":
                 return render_template("login.html", error="Your account has been blacklisted by Admin.")
             if company.approval_status == "Pending":
@@ -50,17 +77,17 @@ def register_student():
     if request.method == "POST":
         name = request.form["name"]
         email = request.form["email"]
-        password = request.form["password"]
+        password = generate_password_hash(request.form["password"])
 
         resume_filename = None
         if "resume" in request.files:
             file = request.files["resume"]
-            if file.filename != "":
-                resume_filename = file.filename
-                file.save(os.path.join(app.config["UPLOAD_FOLDER"], resume_filename))
-
-        student = Student(name=name,email=email,password=password,resume=resume_filename)
-        db.session.add(student)
+            if file and file.filename != "":
+                if not allowed_file(file.filename):
+                    return render_template("update_profile.html", student=student, error="Only PDF files are allowed for resumes.")
+                filename = secure_filename(file.filename)
+                file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+                student.resume = filename
         db.session.commit()
         return redirect("/")
     return render_template("register_student.html")
@@ -73,7 +100,7 @@ def register_company():
             industry=request.form.get("industry", ""),
             hr_contact=request.form["hr"],
             website=request.form["website"],
-            password=request.form["password"]
+            password=generate_password_hash(request.form["password"])
         )
         db.session.add(company)
         db.session.commit()
@@ -101,82 +128,82 @@ def admin_dashboard():
     applications = Application.query.all()
     return render_template("admin_dashboard.html",students=students,companies=companies,drives=drives,applications=applications, student_query=student_query, company_query=company_query)
 
-@app.route("/approve_company/<int:id>")
+@app.route("/approve_company/<int:id>", methods=["POST"])
 def approve_company(id):
     if session.get("role") != "admin": return redirect("/")
-    company = Company.query.get(id)
+    company = db.session.get(Company, id)
     if company:
         company.approval_status = "Approved"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/reject_company/<int:id>")
+@app.route("/reject_company/<int:id>", methods=["POST"])
 def reject_company(id):
     if session.get("role") != "admin": return redirect("/")
-    company = Company.query.get(id)
+    company = db.session.get(Company, id)
     if company:
         company.approval_status = "Rejected"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/blacklist_company/<int:id>")
+@app.route("/blacklist_company/<int:id>", methods=["POST"])
 def blacklist_company(id):
     if session.get("role") != "admin": return redirect("/")
-    company = Company.query.get(id)
+    company = db.session.get(Company, id)
     if company:
         company.approval_status = "Blacklisted"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/blacklist_student/<int:id>")
+@app.route("/blacklist_student/<int:id>", methods=["POST"])
 def blacklist_student(id):
     if session.get("role") != "admin": return redirect("/")
-    student = Student.query.get(id)
+    student = db.session.get(Student, id)
     if student:
         student.status = "Blacklisted"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/unblacklist_student/<int:id>")
+@app.route("/unblacklist_student/<int:id>", methods=["POST"])
 def unblacklist_student(id):
     if session.get("role") != "admin": return redirect("/")
-    student = Student.query.get(id)
+    student = db.session.get(Student, id)
     if student:
         student.status = "Active"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/unblacklist_company/<int:id>")
+@app.route("/unblacklist_company/<int:id>", methods=["POST"])
 def unblacklist_company(id):
     if session.get("role") != "admin": return redirect("/")
-    company = Company.query.get(id)
+    company = db.session.get(Company, id)
     if company:
         company.approval_status = "Approved"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/approve_drive/<int:id>")
+@app.route("/approve_drive/<int:id>", methods=["POST"])
 def approve_drive(id):
     if session.get("role") != "admin": return redirect("/")
-    drive = PlacementDrive.query.get(id)
+    drive = db.session.get(PlacementDrive, id)
     if drive:
         drive.status = "Approved"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/reject_drive/<int:id>")
+@app.route("/reject_drive/<int:id>", methods=["POST"])
 def reject_drive(id):
     if session.get("role") != "admin": return redirect("/")
-    drive = PlacementDrive.query.get(id)
+    drive = db.session.get(PlacementDrive, id)
     if drive:
         drive.status = "Rejected"
         db.session.commit()
     return redirect("/admin")
 
-@app.route("/complete_drive/<int:id>")
+@app.route("/complete_drive/<int:id>", methods=["POST"])
 def complete_drive(id):
     if session.get("role") not in ["admin","company"]: return redirect("/")
-    drive = PlacementDrive.query.get(id)
+    drive = db.session.get(PlacementDrive, id)
     if drive:
         if session.get("role") == "company" and drive.company_id != session.get("user_id"):
             return redirect("/company_dashboard")
@@ -206,7 +233,7 @@ def create_drive():
 @app.route("/company_dashboard")
 def company_dashboard():
     if session.get("role") != "company": return redirect("/")
-    company = Company.query.get(session.get("user_id"))
+    company = db.session.get(Company, session.get("user_id"))
     upcoming_drives = PlacementDrive.query.filter_by(company_id=company.id).filter(PlacementDrive.status != "Completed").all()
     closed_drives = PlacementDrive.query.filter_by(company_id=company.id,status="Completed").all()
     return render_template("company_dashboard.html",company=company,upcoming_drives=upcoming_drives,closed_drives=closed_drives)
@@ -214,16 +241,16 @@ def company_dashboard():
 @app.route("/drive_applications/<int:id>")
 def drive_applications(id):
     if session.get("role") != "company": return redirect("/")
-    drive = PlacementDrive.query.get(id)
+    drive = db.session.get(PlacementDrive, id)
     if not drive or drive.company_id != session.get("user_id"):
         return redirect("/company_dashboard")
     applications = Application.query.filter_by(drive_id=id).all()
     return render_template("drive_applications.html",drive=drive,applications=applications)
 
-@app.route("/update_application/<int:app_id>/<string:status>")
+@app.route("/update_application/<int:app_id>/<string:status>", methods=["POST"])
 def update_application(app_id,status):
     if session.get("role") != "company": return redirect("/")
-    application = Application.query.get(app_id)
+    application = db.session.get(Application, app_id)
     if application and application.drive.company_id == session.get("user_id"):
         application.status = status
         db.session.commit()
@@ -232,7 +259,7 @@ def update_application(app_id,status):
 @app.route("/student_dashboard")
 def student_dashboard():
     if session.get("role")!= "student": return redirect("/")
-    student = Student.query.get(session.get("user_id"))
+    student = db.session.get(Student, session.get("user_id"))
     job_query = request.args.get("job_query", "")
     
     approved_drives_query = PlacementDrive.query.filter_by(status="Approved")
@@ -249,15 +276,18 @@ def student_dashboard():
 @app.route("/update_profile", methods=["GET", "POST"])
 def update_profile():
     if session.get("role") != "student": return redirect("/")
-    student = Student.query.get(session.get("user_id"))
+    student = db.session.get(Student, session.get("user_id"))
     if request.method == "POST":
         student.education = request.form.get("education", student.education)
         student.skills = request.form.get("skills", student.skills)
         if "resume" in request.files:
             file = request.files["resume"]
-            if file.filename != "":
-                file.save(os.path.join(app.config["UPLOAD_FOLDER"], file.filename))
-                student.resume = file.filename
+            if file and file.filename != "":
+                if not allowed_file(file.filename):
+                    return render_template("update_profile.html", student=student, error="Only PDF files are allowed for resumes.")
+                filename = secure_filename(file.filename)
+                file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+                student.resume = filename
         db.session.commit()
         return redirect("/student_dashboard")
     return render_template("update_profile.html", student=student)
@@ -265,13 +295,13 @@ def update_profile():
 @app.route("/drive_details/<int:id>")
 def drive_details(id):
     if session.get("role") != "student": return redirect("/")
-    drive = PlacementDrive.query.get(id)
+    drive = db.session.get(PlacementDrive, id)
     if not drive or drive.status != "Approved":
         return redirect("/student_dashboard")
     has_applied = Application.query.filter_by(student_id=session.get("user_id"),drive_id=id).first() is not None
     return render_template("drive_details.html",drive=drive,has_applied=has_applied)
 
-@app.route("/apply/<int:drive_id>")
+@app.route("/apply/<int:drive_id>", methods=["POST"])
 def apply(drive_id):
     if session.get("role") != "student": return redirect("/")
     student_id = session.get("user_id")
@@ -289,4 +319,4 @@ def logout():
     return redirect("/")
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG", "False").lower() == "true")

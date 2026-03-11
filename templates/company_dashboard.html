@@ -39,7 +39,8 @@
                         <a href="/drive_applications/{{ d.id }}" class="btn btn-sm btn-info text-white">View Details /
                             Applications</a>
                         {% if d.status == 'Approved' %}
-                        <a href="/complete_drive/{{ d.id }}" class="btn btn-sm btn-warning">Mark Complete</a>
+                        <form action="/complete_drive/{{ d.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-warning">Mark Complete</button></form>
                         {% endif %}
                     </td>
                 </tr>

@@ -10,6 +10,7 @@
 
         <div class="card shadow-container pb-4 border-top border-4 border-primary">
             <form method="POST">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 <div class="row">
                     <div class="col-md-6 mb-3 text-start">
                         <label class="form-label text-muted fw-semibold">Job Title</label>

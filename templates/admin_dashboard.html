@@ -28,8 +28,10 @@
                     <td>{{ c.hr_contact }}</td>
                     <td><a href="{{ c.website }}" target="_blank">Link</a></td>
                     <td>
-                        <a href="/approve_company/{{ c.id }}" class="btn btn-sm btn-success">Approve</a>
-                        <a href="/reject_company/{{ c.id }}" class="btn btn-sm btn-danger">Reject</a>
+                        <form action="/approve_company/{{ c.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Approve</button></form>
+                        <form action="/reject_company/{{ c.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-danger">Reject</button></form>
                     </td>
                 </tr>
                 {% else %}
@@ -72,9 +74,11 @@
                     </td>
                     <td>
                         {% if c.approval_status != 'Blacklisted' %}
-                        <a href="/blacklist_company/{{ c.id }}" class="btn btn-sm btn-dark">Blacklist</a>
+                        <form action="/blacklist_company/{{ c.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-dark">Blacklist</button></form>
                         {% else %}
-                        <a href="/unblacklist_company/{{ c.id }}" class="btn btn-sm btn-success">Unblacklist</a>
+                        <form action="/unblacklist_company/{{ c.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Unblacklist</button></form>
                         {% endif %}
                     </td>
                 </tr>
@@ -118,9 +122,11 @@
                     </td>
                     <td>
                         {% if s.status != 'Blacklisted' %}
-                        <a href="/blacklist_student/{{ s.id }}" class="btn btn-sm btn-dark">Blacklist</a>
+                        <form action="/blacklist_student/{{ s.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-dark">Blacklist</button></form>
                         {% else %}
-                        <a href="/unblacklist_student/{{ s.id }}" class="btn btn-sm btn-success">Unblacklist</a>
+                        <form action="/unblacklist_student/{{ s.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Unblacklist</button></form>
                         {% endif %}
                     </td>
                 </tr>
@@ -150,10 +156,13 @@
                     <td>{{ d.status }}</td>
                     <td>
                         {% if d.status == 'Pending' %}
-                        <a href="/approve_drive/{{ d.id }}" class="btn btn-sm btn-success">Approve</a>
-                        <a href="/reject_drive/{{ d.id }}" class="btn btn-sm btn-danger">Reject</a>
+                        <form action="/approve_drive/{{ d.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Approve</button></form>
+                        <form action="/reject_drive/{{ d.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-danger">Reject</button></form>
                         {% elif d.status == 'Approved' %}
-                        <a href="/complete_drive/{{ d.id }}" class="btn btn-sm btn-warning">Mark Complete</a>
+                        <form action="/complete_drive/{{ d.id }}" method="POST" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-warning">Mark Complete</button></form>
                         {% endif %}
                     </td>
                 </tr>

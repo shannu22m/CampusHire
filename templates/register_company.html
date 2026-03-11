@@ -8,6 +8,7 @@
     </div>
     <div class="card shadow-container mb-4 text-start border-start border-4 border-success">
         <form method="POST">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <div class="mb-3">
                 <label class="form-label">Organization Name</label>
                 <input name="name" class="form-control" required>
