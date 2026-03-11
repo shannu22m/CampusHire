@@ -191,7 +191,7 @@ def update_application(app_id,status):
 
 @app.route("/student_dashboard")
 def student_dashboard():
-    if session.get("role") != "student": return redirect("/")
+    if session.get("role")!= "student": return redirect("/")
     student = Student.query.get(session.get("user_id"))
     approved_companies = Company.query.filter_by(approval_status="Approved").all()
     approved_drives = PlacementDrive.query.filter_by(status="Approved").all()
