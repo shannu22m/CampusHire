@@ -235,7 +235,6 @@ def student_dashboard():
     student = Student.query.get(session.get("user_id"))
     job_query = request.args.get("job_query", "")
     
-    approved_companies = Company.query.filter_by(approval_status="Approved").all()
     approved_drives_query = PlacementDrive.query.filter_by(status="Approved")
     
     if job_query:
@@ -245,7 +244,7 @@ def student_dashboard():
         approved_drives = approved_drives_query.all()
         
     applications = Application.query.filter_by(student_id=student.id).all()
-    return render_template("student_dashboard.html",student=student,companies=approved_companies,drives=approved_drives,applications=applications, job_query=job_query)
+    return render_template("student_dashboard.html",student=student,drives=approved_drives,applications=applications, job_query=job_query)
 
 @app.route("/update_profile", methods=["GET", "POST"])
 def update_profile():
