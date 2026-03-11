@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row">
+    <div class="col-12 text-end mb-3">
+        <a href="/logout" class="btn btn-danger">Logout</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <h4>Pending Company Applications</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Company Name</th>
+                    <th>HR Contact</th>
+                    <th>Website</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in companies if c.approval_status == 'Pending' %}
+                <tr>
+                    <td>{{ c.id }}</td>
+                    <td>{{ c.company_name }}</td>
+                    <td>{{ c.hr_contact }}</td>
+                    <td><a href="{{ c.website }}" target="_blank">Link</a></td>
+                    <td>
+                        <a href="/approve_company/{{ c.id }}" class="btn btn-sm btn-success">Approve</a>
+                        <a href="/reject_company/{{ c.id }}" class="btn btn-sm btn-danger">Reject</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No pending applications</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-12 mb-4">
+        <h4>Registered Companies</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-secondary">
+                <tr>
+                    <th>ID</th>
+                    <th>Company Name</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in companies if c.approval_status != 'Pending' %}
+                <tr>
+                    <td>{{ c.id }}</td>
+                    <td>{{ c.company_name }}</td>
+                    <td>
+                        <span
+                            class="badge {% if c.approval_status == 'Approved' %}bg-success{% else %}bg-danger{% endif %}">{{
+                            c.approval_status }}</span>
+                    </td>
+                    <td>
+                        {% if c.approval_status != 'Blacklisted' %}
+                        <a href="/blacklist_company/{{ c.id }}" class="btn btn-sm btn-dark">Blacklist</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-12 mb-4">
+        <h4>Registered Students</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-primary">
+                <tr>
+                    <th>ID</th>
+                    <th>Student Name</th>
+                    <th>Email</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td>{{ s.id }}</td>
+                    <td>{{ s.name }}</td>
+                    <td>{{ s.email }}</td>
+                    <td>
+                        <a href="/blacklist_student/{{ s.id }}" class="btn btn-sm btn-dark">Blacklist</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-12 mb-4">
+        <h4>Placement Drives</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-info">
+                <tr>
+                    <th>Drive ID</th>
+                    <th>Company</th>
+                    <th>Job Title</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in drives %}
+                <tr>
+                    <td>{{ d.id }}</td>
+                    <td>{{ d.company.company_name }}</td>
+                    <td>{{ d.job_title }}</td>
+                    <td>{{ d.status }}</td>
+                    <td>
+                        {% if d.status == 'Pending' %}
+                        <a href="/approve_drive/{{ d.id }}" class="btn btn-sm btn-success">Approve</a>
+                        <a href="/reject_drive/{{ d.id }}" class="btn btn-sm btn-danger">Reject</a>
+                        {% elif d.status == 'Approved' %}
+                        <a href="/complete_drive/{{ d.id }}" class="btn btn-sm btn-warning">Mark Complete</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-12 mb-4">
+        <h4>All Student Applications</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-warning">
+                <tr>
+                    <th>App ID</th>
+                    <th>Student</th>
+                    <th>Drive Title</th>
+                    <th>Company</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                <tr>
+                    <td>{{ a.id }}</td>
+                    <td>{{ a.student.name }}</td>
+                    <td>{{ a.drive.job_title }}</td>
+                    <td>{{ a.drive.company.company_name }}</td>
+                    <td>{{ a.status }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

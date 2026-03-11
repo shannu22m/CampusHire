@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Student Dashboard</h3>
+    <a href="/logout" class="btn btn-danger">Logout</a>
+</div>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <h4>Available Placement Drives</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-info">
+                <tr>
+                    <th>Company</th>
+                    <th>Job Title</th>
+                    <th>Eligibility</th>
+                    <th>Deadline</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in drives %}
+                <tr>
+                    <td>{{ d.company.company_name }}</td>
+                    <td>{{ d.job_title }}</td>
+                    <td>{{ d.eligibility }}</td>
+                    <td>{{ d.deadline }}</td>
+                    <td>
+                        <a href="/drive_details/{{ d.id }}" class="btn btn-sm btn-primary">View Details & Apply</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No available placement drives at the moment.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="col-12 mb-4">
+        <h4>My Applications</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-primary">
+                <tr>
+                    <th>Drive</th>
+                    <th>Company</th>
+                    <th>Job Title</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td>{{ app.drive.id }}</td>
+                    <td>{{ app.drive.company.company_name }}</td>
+                    <td>{{ app.drive.job_title }}</td>
+                    <td>
+                        <span
+                            class="badge {% if app.status == 'Shortlisted' %}bg-success{% elif app.status == 'Rejected' %}bg-danger{% elif app.status == 'Waiting' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{
+                            app.status }}</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center">You haven't applied to any drives yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

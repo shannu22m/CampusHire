@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Welcome {{ company.company_name }}</h3>
+    <div>
+        <a href="/create_drive" class="btn btn-primary me-2">Create Drive</a>
+        <a href="/logout" class="btn btn-danger">Logout</a>
+    </div>
+</div>
+
+{% if company.approval_status != "Approved" %}
+<div class="alert alert-warning">
+    Your company account is currently <strong>{{ company.approval_status }}</strong>.
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <h4>Upcoming / Ongoing Drives</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-info">
+                <tr>
+                    <th>Sr No</th>
+                    <th>Drive Title</th>
+                    <th>Status</th>
+                    <th>Deadline</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in upcoming_drives %}
+                <tr>
+                    <td>{{ d.id }}</td>
+                    <td>{{ d.job_title }}</td>
+                    <td>{{ d.status }}</td>
+                    <td>{{ d.deadline }}</td>
+                    <td>
+                        <a href="/drive_applications/{{ d.id }}" class="btn btn-sm btn-info text-white">View Details /
+                            Applications</a>
+                        {% if d.status == 'Approved' %}
+                        <a href="/complete_drive/{{ d.id }}" class="btn btn-sm btn-warning">Mark Complete</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No ongoing drives</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-12 mb-4">
+        <h4>Closed / Completed Drives</h4>
+        <table class="table table-bordered bg-white shadow-sm">
+            <thead class="table-secondary">
+                <tr>
+                    <th>Sr No</th>
+                    <th>Drive Title</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in closed_drives %}
+                <tr>
+                    <td>{{ d.id }}</td>
+                    <td>{{ d.job_title }}</td>
+                    <td>
+                        <a href="/drive_applications/{{ d.id }}" class="btn btn-sm btn-secondary">Review Final
+                            Applications</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="text-center">No completed drives yet</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
