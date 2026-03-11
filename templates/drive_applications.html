@@ -15,6 +15,7 @@
                     <th>App ID</th>
                     <th>Student Name</th>
                     <th>Email</th>
+                    <th>Skills</th>
                     <th>Resume</th>
                     <th>Status</th>
                     <th>Actions</th>
@@ -26,6 +27,7 @@
                     <td>{{ app.id }}</td>
                     <td>{{ app.student.name }}</td>
                     <td>{{ app.student.email }}</td>
+                    <td>{{ app.student.skills|default('None', true) }}</td>
                     <td>
                         {% if app.student.resume %}
                         <a href="{{ url_for('static', filename='uploads/' + app.student.resume) }}" target="_blank">View

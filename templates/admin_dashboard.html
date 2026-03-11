@@ -99,6 +99,7 @@
                     <th>ID</th>
                     <th>Student Name</th>
                     <th>Email</th>
+                    <th>Skills</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -109,6 +110,7 @@
                     <td>{{ s.id }}</td>
                     <td>{{ s.name }}</td>
                     <td>{{ s.email }}</td>
+                    <td>{{ s.skills|default('None', true) }}</td>
                     <td>
                         <span class="badge {% if s.status == 'Blacklisted' %}bg-dark{% else %}bg-success{% endif %}">
                             {{ s.status if s.status else 'Active' }}
@@ -167,6 +169,7 @@
                 <tr>
                     <th>App ID</th>
                     <th>Student</th>
+                    <th>Skills</th>
                     <th>Drive Title</th>
                     <th>Company</th>
                     <th>Status</th>
@@ -177,6 +180,7 @@
                 <tr>
                     <td>{{ a.id }}</td>
                     <td>{{ a.student.name }}</td>
+                    <td>{{ a.student.skills|default('None', true) }}</td>
                     <td>{{ a.drive.job_title }}</td>
                     <td>{{ a.drive.company.company_name }}</td>
                     <td>{{ a.status }}</td>
