@@ -6,10 +6,14 @@ class Student(db.Model):
     email=db.Column(db.String(100),unique=True)
     password=db.Column(db.String(200))
     resume=db.Column(db.String(200))
+    education=db.Column(db.String(200))
+    skills=db.Column(db.String(300))
+    status=db.Column(db.String(50), default='Active')
 
 class Company(db.Model):
     id=db.Column(db.Integer,primary_key=True)
     company_name=db.Column(db.String(100))
+    industry=db.Column(db.String(100))
     hr_contact=db.Column(db.String(100))
     website=db.Column(db.String(200))
     password=db.Column(db.String(200))
@@ -21,6 +25,9 @@ class PlacementDrive(db.Model):
     job_title=db.Column(db.String(100))
     description=db.Column(db.String(300))
     eligibility=db.Column(db.String(200))
+    skills_required=db.Column(db.String(200))
+    experience=db.Column(db.String(100))
+    salary_range=db.Column(db.String(100))
     deadline=db.Column(db.String(50))
     status=db.Column(db.String(50),default="Pending")
     

@@ -26,12 +26,18 @@ def home():
 
         student = Student.query.filter_by(email=email, password=password).first()
         if student:
+            if getattr(student, "status", "Active") == "Blacklisted":
+                return render_template("login.html", error="Your account has been blacklisted by Admin.")
             session["user_id"] = student.id
             session["role"] = "student"
             return redirect("/student_dashboard")
 
         company = Company.query.filter((Company.hr_contact == email) | (Company.website == email) | (Company.company_name == email)).filter_by(password=password).first()
         if company:
+            if company.approval_status == "Blacklisted":
+                return render_template("login.html", error="Your account has been blacklisted by Admin.")
+            if company.approval_status == "Pending":
+                return render_template("login.html", error="Your account is pending admin approval.")
             session["user_id"] = company.id
             session["role"] = "company"
             return redirect("/company_dashboard")
@@ -64,6 +70,7 @@ def register_company():
     if request.method == "POST":
         company = Company(
             company_name=request.form["name"],
+            industry=request.form.get("industry", ""),
             hr_contact=request.form["hr"],
             website=request.form["website"],
             password=request.form["password"]
@@ -76,11 +83,23 @@ def register_company():
 @app.route("/admin")
 def admin_dashboard():
     if session.get("role") != "admin": return redirect("/")
+    
+    student_query = request.args.get("student_query", "")
+    company_query = request.args.get("company_query", "")
+    
     students = Student.query.all()
+    if student_query:
+        # Search by name or email (as contact) or ID
+        students = [s for s in students if student_query.lower() in s.name.lower() or student_query.lower() in s.email.lower() or str(s.id) == student_query]
+        
     companies = Company.query.all()
+    if company_query:
+        # Search by name or industry
+        companies = [c for c in companies if company_query.lower() in c.company_name.lower() or (c.industry and company_query.lower() in c.industry.lower())]
+        
     drives = PlacementDrive.query.all()
     applications = Application.query.all()
-    return render_template("admin_dashboard.html",students=students,companies=companies,drives=drives,applications=applications)
+    return render_template("admin_dashboard.html",students=students,companies=companies,drives=drives,applications=applications, student_query=student_query, company_query=company_query)
 
 @app.route("/approve_company/<int:id>")
 def approve_company(id):
@@ -114,7 +133,25 @@ def blacklist_student(id):
     if session.get("role") != "admin": return redirect("/")
     student = Student.query.get(id)
     if student:
-        db.session.delete(student)
+        student.status = "Blacklisted"
+        db.session.commit()
+    return redirect("/admin")
+
+@app.route("/unblacklist_student/<int:id>")
+def unblacklist_student(id):
+    if session.get("role") != "admin": return redirect("/")
+    student = Student.query.get(id)
+    if student:
+        student.status = "Active"
+        db.session.commit()
+    return redirect("/admin")
+
+@app.route("/unblacklist_company/<int:id>")
+def unblacklist_company(id):
+    if session.get("role") != "admin": return redirect("/")
+    company = Company.query.get(id)
+    if company:
+        company.approval_status = "Approved"
         db.session.commit()
     return redirect("/admin")
 
@@ -156,6 +193,9 @@ def create_drive():
             job_title=request.form["title"],
             description=request.form["description"],
             eligibility=request.form["eligibility"],
+            skills_required=request.form.get("skills", ""),
+            experience=request.form.get("experience", ""),
+            salary_range=request.form.get("salary", ""),
             deadline=request.form["deadline"]
         )
         db.session.add(drive)
@@ -193,10 +233,35 @@ def update_application(app_id,status):
 def student_dashboard():
     if session.get("role")!= "student": return redirect("/")
     student = Student.query.get(session.get("user_id"))
+    job_query = request.args.get("job_query", "")
+    
     approved_companies = Company.query.filter_by(approval_status="Approved").all()
-    approved_drives = PlacementDrive.query.filter_by(status="Approved").all()
+    approved_drives_query = PlacementDrive.query.filter_by(status="Approved")
+    
+    if job_query:
+        approved_drives_list = approved_drives_query.all()
+        approved_drives = [d for d in approved_drives_list if job_query.lower() in d.job_title.lower() or (d.skills_required and job_query.lower() in d.skills_required.lower()) or (d.company and job_query.lower() in d.company.company_name.lower())]
+    else:
+        approved_drives = approved_drives_query.all()
+        
     applications = Application.query.filter_by(student_id=student.id).all()
-    return render_template("student_dashboard.html",student=student,companies=approved_companies,drives=approved_drives,applications=applications)
+    return render_template("student_dashboard.html",student=student,companies=approved_companies,drives=approved_drives,applications=applications, job_query=job_query)
+
+@app.route("/update_profile", methods=["GET", "POST"])
+def update_profile():
+    if session.get("role") != "student": return redirect("/")
+    student = Student.query.get(session.get("user_id"))
+    if request.method == "POST":
+        student.education = request.form.get("education", student.education)
+        student.skills = request.form.get("skills", student.skills)
+        if "resume" in request.files:
+            file = request.files["resume"]
+            if file.filename != "":
+                file.save(os.path.join(app.config["UPLOAD_FOLDER"], file.filename))
+                student.resume = file.filename
+        db.session.commit()
+        return redirect("/student_dashboard")
+    return render_template("update_profile.html", student=student)
 
 @app.route("/drive_details/<int:id>")
 def drive_details(id):

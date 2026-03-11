@@ -3,12 +3,22 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h3>Student Dashboard</h3>
-    <a href="/logout" class="btn btn-danger">Logout</a>
+    <div>
+        <a href="/update_profile" class="btn btn-outline-primary me-2">Update Profile</a>
+        <a href="/logout" class="btn btn-danger">Logout</a>
+    </div>
 </div>
 
 <div class="row">
     <div class="col-12 mb-4">
-        <h4>Available Placement Drives</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Available Placement Drives</h4>
+            <form class="d-flex" method="GET" action="/student_dashboard">
+                <input class="form-control me-2" type="search" name="job_query"
+                    placeholder="Search title, skills or co.." aria-label="Search" value="{{ job_query }}">
+                <button class="btn btn-outline-success" type="submit">Search</button>
+            </form>
+        </div>
         <table class="table table-bordered bg-white shadow-sm">
             <thead class="table-info">
                 <tr>

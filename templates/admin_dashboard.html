@@ -42,7 +42,16 @@
     </div>
 
     <div class="col-12 mb-4">
-        <h4>Registered Companies</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Registered Companies</h4>
+            <form class="d-flex" method="GET" action="/admin">
+                <input class="form-control me-2" type="search" name="company_query"
+                    placeholder="Search name or industry" aria-label="Search"
+                    value="{{ company_query if company_query else '' }}">
+                <input type="hidden" name="student_query" value="{{ student_query if student_query else '' }}">
+                <button class="btn btn-outline-secondary" type="submit">Search</button>
+            </form>
+        </div>
         <table class="table table-bordered bg-white shadow-sm">
             <thead class="table-secondary">
                 <tr>
@@ -59,12 +68,14 @@
                     <td>{{ c.company_name }}</td>
                     <td>
                         <span
-                            class="badge {% if c.approval_status == 'Approved' %}bg-success{% else %}bg-danger{% endif %}">{{
+                            class="badge {% if c.approval_status == 'Approved' %}bg-success{% elif c.approval_status == 'Blacklisted' %}bg-dark{% else %}bg-danger{% endif %}">{{
                             c.approval_status }}</span>
                     </td>
                     <td>
                         {% if c.approval_status != 'Blacklisted' %}
                         <a href="/blacklist_company/{{ c.id }}" class="btn btn-sm btn-dark">Blacklist</a>
+                        {% else %}
+                        <a href="/unblacklist_company/{{ c.id }}" class="btn btn-sm btn-success">Unblacklist</a>
                         {% endif %}
                     </td>
                 </tr>
@@ -74,13 +85,23 @@
     </div>
 
     <div class="col-12 mb-4">
-        <h4>Registered Students</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Registered Students</h4>
+            <form class="d-flex" method="GET" action="/admin">
+                <input class="form-control me-2" type="search" name="student_query"
+                    placeholder="Search name, ID, or email" aria-label="Search"
+                    value="{{ student_query if student_query else '' }}">
+                <input type="hidden" name="company_query" value="{{ company_query if company_query else '' }}">
+                <button class="btn btn-outline-primary" type="submit">Search</button>
+            </form>
+        </div>
         <table class="table table-bordered bg-white shadow-sm">
             <thead class="table-primary">
                 <tr>
                     <th>ID</th>
                     <th>Student Name</th>
                     <th>Email</th>
+                    <th>Status</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -91,7 +112,16 @@
                     <td>{{ s.name }}</td>
                     <td>{{ s.email }}</td>
                     <td>
+                        <span class="badge {% if s.status == 'Blacklisted' %}bg-dark{% else %}bg-success{% endif %}">
+                            {{ s.status if s.status else 'Active' }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if s.status != 'Blacklisted' %}
                         <a href="/blacklist_student/{{ s.id }}" class="btn btn-sm btn-dark">Blacklist</a>
+                        {% else %}
+                        <a href="/unblacklist_student/{{ s.id }}" class="btn btn-sm btn-success">Unblacklist</a>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
