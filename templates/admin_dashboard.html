@@ -9,7 +9,7 @@
 
 <div class="row">
     <div class="col-12 mb-4">
-        <h4>Pending Company Applications</h4>
+        <h4>Pending Company Applications <span class="badge bg-warning text-dark">{{ pending_companies_count }}</span></h4>
         <table class="table table-bordered bg-white shadow-sm">
             <thead class="table-dark">
                 <tr>
@@ -29,9 +29,15 @@
                     <td><a href="{{ c.website }}" target="_blank">Link</a></td>
                     <td>
                         <form action="/approve_company/{{ c.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Approve</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-success">Approve</button>
+                        </form>
                         <form action="/reject_company/{{ c.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-danger">Reject</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-danger">Reject</button>
+                        </form>
                     </td>
                 </tr>
                 {% else %}
@@ -45,7 +51,7 @@
 
     <div class="col-12 mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="mb-0">Registered Companies</h4>
+            <h4 class="mb-0">Registered Companies <span class="badge bg-secondary">{{ registered_companies_count }}</span></h4>
             <form class="d-flex" method="GET" action="/admin">
                 <input class="form-control me-2" type="search" name="company_query" aria-label="Search"
                     value="{{ company_query if company_query else '' }}">
@@ -75,10 +81,16 @@
                     <td>
                         {% if c.approval_status != 'Blacklisted' %}
                         <form action="/blacklist_company/{{ c.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-dark">Blacklist</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-dark">Blacklist</button>
+                        </form>
                         {% else %}
                         <form action="/unblacklist_company/{{ c.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Unblacklist</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-success">Unblacklist</button>
+                        </form>
                         {% endif %}
                     </td>
                 </tr>
@@ -89,7 +101,7 @@
 
     <div class="col-12 mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="mb-0">Registered Students</h4>
+            <h4 class="mb-0">Registered Students <span class="badge bg-primary">{{ students_count }}</span></h4>
             <form class="d-flex" method="GET" action="/admin">
                 <input class="form-control me-2" type="search" name="student_query" aria-label="Search"
                     value="{{ student_query if student_query else '' }}">
@@ -123,10 +135,16 @@
                     <td>
                         {% if s.status != 'Blacklisted' %}
                         <form action="/blacklist_student/{{ s.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-dark">Blacklist</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-dark">Blacklist</button>
+                        </form>
                         {% else %}
                         <form action="/unblacklist_student/{{ s.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Unblacklist</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-success">Unblacklist</button>
+                        </form>
                         {% endif %}
                     </td>
                 </tr>
@@ -136,7 +154,7 @@
     </div>
 
     <div class="col-12 mb-4">
-        <h4>Placement Drives</h4>
+        <h4>Placement Drives <span class="badge bg-info text-dark">{{ drives_count }}</span></h4>
         <table class="table table-bordered bg-white shadow-sm">
             <thead class="table-info">
                 <tr>
@@ -157,12 +175,21 @@
                     <td>
                         {% if d.status == 'Pending' %}
                         <form action="/approve_drive/{{ d.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-success">Approve</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-success">Approve</button>
+                        </form>
                         <form action="/reject_drive/{{ d.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-danger">Reject</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-danger">Reject</button>
+                        </form>
                         {% elif d.status == 'Approved' %}
                         <form action="/complete_drive/{{ d.id }}" method="POST" class="d-inline">
-<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-sm btn-warning">Mark Complete</button></form>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden"
+                                name="_csrf_token" value="{{ csrf_token() }}"><button type="submit"
+                                class="btn btn-sm btn-warning">Mark Complete</button>
+                        </form>
                         {% endif %}
                     </td>
                 </tr>
@@ -172,7 +199,7 @@
     </div>
 
     <div class="col-12 mb-4">
-        <h4>All Student Applications</h4>
+        <h4>All Student Applications <span class="badge bg-danger">{{ applications_count }}</span></h4>
         <table class="table table-bordered bg-white shadow-sm">
             <thead class="table-warning">
                 <tr>

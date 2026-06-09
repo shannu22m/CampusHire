@@ -1,36 +1,20 @@
 import os
-from flask import Flask, render_template, request, redirect, session
+import secrets
+from flask import Flask, render_template, request, redirect, session, abort
 from database import db
-from models import *
+from models import Student, Company, PlacementDrive, Application
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
-import secrets
-from flask import abort
-
-@app.before_request
-def csrf_protect():
-    if request.method == "POST":
-        token = session.get('_csrf_token', None)
-        if not token or token != request.form.get('_csrf_token'):
-            abort(403)
-
-def generate_csrf_token():
-    if '_csrf_token' not in session:
-        session['_csrf_token'] = secrets.token_hex(16)
-    return session['_csrf_token']
-
-app.jinja_env.globals['csrf_token'] = generate_csrf_token
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///placement.db"
+# ── Config must be set before db.init_app / session usage ──────────────────
 app.config["SECRET_KEY"] = "aklnsdnlnsdlvndslvnjdnvsldvnlnvlcjvncvckm"
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///placement.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["UPLOAD_FOLDER"] = "static/uploads"
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "aklnsdnlnsdlvndslvnjdnvsldvnlnvlcjvncvckm")
-ALLOWED_EXTENSIONS = {'pdf'}
 
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+ALLOWED_EXTENSIONS = {'pdf'}
 
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 db.init_app(app)
@@ -38,14 +22,35 @@ db.init_app(app)
 with app.app_context():
     db.create_all()
 
+# ── CSRF helpers ─────────────────────────────────────────────────────────────
+def generate_csrf_token():
+    if '_csrf_token' not in session:
+        session['_csrf_token'] = secrets.token_hex(16)
+    return session['_csrf_token']
+
+app.jinja_env.globals['csrf_token'] = generate_csrf_token
+
+@app.before_request
+def csrf_protect():
+    if request.method == "POST":
+        token = session.get('_csrf_token', None)
+        form_token = request.form.get('_csrf_token')
+        if not token or token != form_token:
+            abort(403)
+
+# ── Utility ──────────────────────────────────────────────────────────────────
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# ── Routes ───────────────────────────────────────────────────────────────────
 @app.route("/", methods=["GET","POST"])
 def home():
     if request.method == "POST":
         email = request.form.get("email")
         password = request.form.get("password")
 
-        admin_email = os.environ.get("ADMIN_EMAIL", "admin@gmail.com")
-        admin_pass = os.environ.get("ADMIN_PASSWORD", "admin")
+        admin_email = "admin@gmail.com"
+        admin_pass = "admin"
 
         if email == admin_email and password == admin_pass:
             session["role"] = "admin"
@@ -79,12 +84,14 @@ def register_student():
         email = request.form["email"]
         password = generate_password_hash(request.form["password"])
 
-        resume_filename = None
+        student = Student(name=name, email=email, password=password)
+        db.session.add(student)
+
         if "resume" in request.files:
             file = request.files["resume"]
             if file and file.filename != "":
                 if not allowed_file(file.filename):
-                    return render_template("update_profile.html", student=student, error="Only PDF files are allowed for resumes.")
+                    return render_template("register_student.html", error="Only PDF files are allowed for resumes.")
                 filename = secure_filename(file.filename)
                 file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
                 student.resume = filename
@@ -116,17 +123,31 @@ def admin_dashboard():
     
     students = Student.query.all()
     if student_query:
-        # Search by name or email (as contact) or ID
         students = [s for s in students if student_query.lower() in s.name.lower() or student_query.lower() in s.email.lower() or str(s.id) == student_query]
         
     companies = Company.query.all()
     if company_query:
-        # Search by name or industry
         companies = [c for c in companies if company_query.lower() in c.company_name.lower() or (c.industry and company_query.lower() in c.industry.lower())]
         
     drives = PlacementDrive.query.all()
     applications = Application.query.all()
-    return render_template("admin_dashboard.html",students=students,companies=companies,drives=drives,applications=applications, student_query=student_query, company_query=company_query)
+
+    pending_companies_count = Company.query.filter_by(approval_status="Pending").count()
+    registered_companies_count = Company.query.filter(Company.approval_status != "Pending").count()
+    students_count = Student.query.count()
+    drives_count = PlacementDrive.query.count()
+    applications_count = Application.query.count()
+
+    return render_template(
+        "admin_dashboard.html",
+        students=students, companies=companies, drives=drives, applications=applications,
+        student_query=student_query, company_query=company_query,
+        pending_companies_count=pending_companies_count,
+        registered_companies_count=registered_companies_count,
+        students_count=students_count,
+        drives_count=drives_count,
+        applications_count=applications_count
+    )
 
 @app.route("/approve_company/<int:id>", methods=["POST"])
 def approve_company(id):
@@ -258,7 +279,7 @@ def update_application(app_id,status):
 
 @app.route("/student_dashboard")
 def student_dashboard():
-    if session.get("role")!= "student": return redirect("/")
+    if session.get("role") != "student": return redirect("/")
     student = db.session.get(Student, session.get("user_id"))
     job_query = request.args.get("job_query", "")
     
@@ -319,4 +340,4 @@ def logout():
     return redirect("/")
 
 if __name__ == "__main__":
-    app.run(debug=os.environ.get("FLASK_DEBUG", "False").lower() == "true")
+    app.run(debug=True)

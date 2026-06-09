@@ -7,6 +7,8 @@
     <title>Placement Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
 
 <body>
@@ -22,6 +24,208 @@
         {% endblock %}
     </div>
 
+    <!-- ===== CHATBOT WIDGET ===== -->
+    <div id="chatbot-fab" onclick="toggleChat()" title="Chat with PlaceBot">
+        <i class="fa-solid fa-robot" id="chatbot-fab-icon"></i>
+        <span class="chatbot-fab-pulse"></span>
+    </div>
+
+    <div id="chatbot-window" class="chatbot-window">
+        <div class="chatbot-header">
+            <div class="chatbot-header-info">
+                <div class="chatbot-avatar">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <div class="chatbot-title">PlaceBot</div>
+                    <div class="chatbot-subtitle">Placement AI Assistant</div>
+                </div>
+            </div>
+            <div class="chatbot-header-actions">
+                <button class="chatbot-icon-btn" onclick="clearChat()" title="Clear conversation">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+                <button class="chatbot-icon-btn" onclick="toggleChat()" title="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="chatbot-messages" class="chatbot-messages">
+            <div class="chatbot-msg bot">
+                <div class="chatbot-msg-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="chatbot-msg-bubble">
+                    👋 Hi! I'm <strong>PlaceBot</strong>, your placement assistant.<br>
+                    Ask me anything about resumes, interviews, placement drives, or career tips!
+                </div>
+            </div>
+        </div>
+
+        <div id="chatbot-typing" class="chatbot-typing" style="display:none;">
+            <div class="chatbot-msg-avatar small"><i class="fa-solid fa-robot"></i></div>
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="chatbot-input-area">
+            <input id="chatbot-input" type="text" class="chatbot-input"
+                placeholder="Ask about placement, resume, interviews…"
+                onkeydown="if(event.key==='Enter') sendMessage()" maxlength="500" autocomplete="off">
+            <button id="chatbot-send-btn" class="chatbot-send-btn" onclick="sendMessage()">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+    <!-- ===== END CHATBOT WIDGET ===== -->
+
+    <script>
+        // ---- Config ----
+        const CHATBOT_API = "http://localhost:8001";
+        let conversationId = "session_" + Math.random().toString(36).slice(2, 10);
+        let isChatOpen = false;
+
+        // ---- Toggle window ----
+        function toggleChat() {
+            isChatOpen = !isChatOpen;
+            const win = document.getElementById("chatbot-window");
+            const fabIcon = document.getElementById("chatbot-fab-icon");
+            if (isChatOpen) {
+                win.classList.add("open");
+                fabIcon.className = "fa-solid fa-xmark";
+                scrollToBottom();
+                setTimeout(() => document.getElementById("chatbot-input").focus(), 350);
+            } else {
+                win.classList.remove("open");
+                fabIcon.className = "fa-solid fa-robot";
+            }
+        }
+
+        // ---- Send message ----
+        async function sendMessage() {
+            const input = document.getElementById("chatbot-input");
+            const message = input.value.trim();
+            if (!message) return;
+
+            appendMessage("user", message);
+            input.value = "";
+            document.getElementById("chatbot-send-btn").disabled = true;
+            showTyping(true);
+
+            let isNetworkError = false;
+            try {
+                let res;
+                try {
+                    res = await fetch(`${CHATBOT_API}/chat/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ message, conversation_id: conversationId })
+                    });
+                } catch (netErr) {
+                    isNetworkError = true;
+                    throw netErr;
+                }
+
+                if (!res.ok) {
+                    let errMsg = "Server error";
+                    try {
+                        const err = await res.json();
+                        errMsg = err.detail || errMsg;
+                    } catch (_) {}
+                    throw new Error(errMsg);
+                }
+
+                const data = await res.json();
+                showTyping(false);
+                appendMessage("bot", data.response);
+            } catch (e) {
+                showTyping(false);
+                if (isNetworkError) {
+                    appendMessage("bot", "⚠️ Sorry, I couldn't reach the server. Make sure the chatbot service is running on port 8001.");
+                } else {
+                    appendMessage("bot", `⚠️ **Chatbot Server Error:** ${e.message}`);
+                }
+                console.error(e);
+            } finally {
+                document.getElementById("chatbot-send-btn").disabled = false;
+                input.focus();
+            }
+        }
+
+        // ---- Append a message bubble ----
+        function appendMessage(role, text) {
+            const container = document.getElementById("chatbot-messages");
+            const wrap = document.createElement("div");
+            wrap.className = `chatbot-msg ${role}`;
+
+            const avatar = document.createElement("div");
+            avatar.className = "chatbot-msg-avatar";
+            avatar.innerHTML = role === "bot"
+                ? '<i class="fa-solid fa-robot"></i>'
+                : '<i class="fa-solid fa-user"></i>';
+
+            const bubble = document.createElement("div");
+            bubble.className = "chatbot-msg-bubble";
+            bubble.innerHTML = formatText(text);
+
+            if (role === "bot") {
+                wrap.appendChild(avatar);
+                wrap.appendChild(bubble);
+            } else {
+                wrap.appendChild(bubble);
+                wrap.appendChild(avatar);
+            }
+
+            container.appendChild(wrap);
+            scrollToBottom();
+
+            // Animate in
+            wrap.style.opacity = "0";
+            wrap.style.transform = "translateY(8px)";
+            requestAnimationFrame(() => {
+                wrap.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+                wrap.style.opacity = "1";
+                wrap.style.transform = "translateY(0)";
+            });
+        }
+
+        // ---- Simple text formatter (newlines → <br>, **bold**) ----
+        function formatText(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                .replace(/\n/g, "<br>");
+        }
+
+        // ---- Typing indicator ----
+        function showTyping(show) {
+            const el = document.getElementById("chatbot-typing");
+            el.style.display = show ? "flex" : "none";
+            if (show) scrollToBottom();
+        }
+
+        // ---- Scroll messages to bottom ----
+        function scrollToBottom() {
+            const container = document.getElementById("chatbot-messages");
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // ---- Clear conversation ----
+        async function clearChat() {
+            try {
+                await fetch(`${CHATBOT_API}/chat/${conversationId}`, { method: "DELETE" });
+            } catch (_) { }
+            conversationId = "session_" + Math.random().toString(36).slice(2, 10);
+            const container = document.getElementById("chatbot-messages");
+            container.innerHTML = `
+                <div class="chatbot-msg bot">
+                    <div class="chatbot-msg-avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="chatbot-msg-bubble">
+                        🔄 Conversation cleared! How can I help you with your placement journey?
+                    </div>
+                </div>`;
+        }
+    </script>
 </body>
 
 </html>
